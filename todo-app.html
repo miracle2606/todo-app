@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 할일 앱</title>
+
+  <!-- PWA 설정 -->
+  <meta name="theme-color" content="#4f8ef7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="할일앱">
+  <link rel="manifest" href="data:application/json,{&quot;name&quot;:&quot;나의 할일 앱&quot;,&quot;short_name&quot;:&quot;할일앱&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%23ffffff&quot;,&quot;theme_color&quot;:&quot;%234f8ef7&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📋%3C/text%3E%3C/svg%3E&quot;,&quot;sizes&quot;:&quot;any&quot;,&quot;type&quot;:&quot;image/svg+xml&quot;}]}">
+
+  <!-- 폰트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===================================================
+       CSS 변수
+       =================================================== */
+    :root {
+      --primary:        #4f8ef7;
+      --primary-light:  #e8f0fe;
+      --bg-main:        #f5f6fa;
+      --bg-sidebar:     #ffffff;
+      --card-bg:        #ffffff;
+      --text-primary:   #1a1a1a;
+      --text-secondary: #666666;
+      --text-tertiary:  #aaaaaa;
+      --border-color:   #e0e0e0;
+      --sidebar-width:  220px;
+      --font-main:      'Noto Sans KR', sans-serif;
+
+      /* 상태 색상 */
+      --color-todo:       #6b7280;
+      --color-todo-bg:    #f3f4f6;
+      --color-doing:      #f59e0b;
+      --color-doing-bg:   #fffbeb;
+      --color-done:       #10b981;
+      --color-done-bg:    #ecfdf5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-main);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ===================================================
+       레이아웃
+       =================================================== */
+    .app-container { display: flex; min-height: 100vh; }
+
+    /* 사이드바 */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 100;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar-logo {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .profile-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .profile-photo {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      border: 2px solid var(--border-color);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .profile-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-info { flex: 1; min-width: 0; }
+
+    .profile-name {
+      font-size: 13px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .profile-quote {
+      font-size: 11px; color: var(--text-tertiary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .sidebar-nav { flex: 1; padding: 12px 0; }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px;
+      cursor: pointer; font-size: 14px;
+      color: var(--text-secondary);
+      transition: background 0.15s;
+      border: none; background: none;
+      width: 100%; text-align: left;
+      font-family: var(--font-main);
+    }
+
+    .nav-item:hover { background: var(--bg-main); color: var(--text-primary); }
+    .nav-item.active { background: var(--primary-light); color: var(--primary); font-weight: 500; }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-color);
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+
+    .sf-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 5px 10px; font-size: 12px;
+      cursor: pointer; color: var(--text-secondary);
+      font-family: var(--font-main);
+      transition: background 0.15s;
+    }
+    .sf-btn:hover { background: var(--bg-main); }
+
+    .main-content {
+      margin-left: var(--sidebar-width);
+      flex: 1; padding: 32px; min-height: 100vh;
+    }
+
+    /* ===================================================
+       페이지 전환
+       =================================================== */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-header { margin-bottom: 24px; }
+    .page-header h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .page-header p { color: var(--text-secondary); font-size: 13px; }
+
+    /* ===================================================
+       카드
+       =================================================== */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+
+    /* ===================================================
+       버튼
+       =================================================== */
+    .btn-primary {
+      background: var(--primary); color: #fff;
+      border: none; border-radius: 8px;
+      padding: 10px 20px; font-size: 14px; font-weight: 500;
+      cursor: pointer; font-family: var(--font-main);
+      transition: opacity 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+
+    .btn-secondary {
+      background: transparent; color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px; padding: 8px 16px; font-size: 14px;
+      cursor: pointer; font-family: var(--font-main);
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: var(--bg-main); }
+
+    .btn-danger {
+      background: transparent; color: #e53e3e;
+      border: 1px solid #e53e3e;
+      border-radius: 8px; padding: 8px 16px; font-size: 13px;
+      cursor: pointer; font-family: var(--font-main);
+      transition: background 0.15s;
+    }
+    .btn-danger:hover { background: #fff5f5; }
+
+    /* ===================================================
+       입력 필드
+       =================================================== */
+    .input-field {
+      width: 100%; padding: 10px 14px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 8px; font-size: 14px;
+      font-family: var(--font-main);
+      background: #fff; color: var(--text-primary);
+      outline: none; transition: border-color 0.15s;
+    }
+    .input-field:focus { border-color: var(--primary); }
+
+    .form-row { margin-bottom: 16px; }
+    .form-label {
+      display: block; font-size: 13px; font-weight: 500;
+      margin-bottom: 6px; color: var(--text-primary);
+    }
+
+    /* 설정 탭 */
+    .settings-tabs {
+      display: flex; gap: 0;
+      border-bottom: 2px solid var(--border-color);
+      margin-bottom: 24px; overflow-x: auto;
+    }
+    .settings-tab {
+      background: transparent; border: none;
+      padding: 10px 18px; font-size: 13px; font-weight: 500;
+      cursor: pointer; color: var(--text-secondary);
+      border-bottom: 3px solid transparent; margin-bottom: -2px;
+      font-family: var(--font-main); transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .settings-tab:hover { color: var(--text-primary); background: var(--bg-main); }
+    .settings-tab.active { color: var(--text-primary); border-bottom-color: var(--primary); }
+    .settings-section { display: none; }
+    .settings-section.active { display: block; }
+
+    /* ===================================================
+       모달
+       =================================================== */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4); z-index: 500;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 12px; padding: 24px;
+      width: 100%; max-width: 420px; margin: 16px;
+    }
+    .modal-box h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+    .modal-actions {
+      display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px;
+    }
+
+    /* 할일 추가 모달 */
+    .task-modal-box {
+      background: #fff; border-radius: 16px; padding: 28px;
+      width: 100%; max-width: 480px; margin: 16px;
+    }
+    .task-modal-box h3 { font-size: 17px; font-weight: 700; margin-bottom: 20px; }
+
+    /* ===================================================
+       토스트
+       =================================================== */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1a1a1a; color: #fff;
+      padding: 10px 20px; border-radius: 8px; font-size: 14px;
+      z-index: 9999; transition: transform 0.25s ease;
+      pointer-events: none; white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ===================================================
+       모바일
+       =================================================== */
+    .mobile-top-bar {
+      display: none; position: fixed;
+      top: 0; left: 0; right: 0; height: 52px;
+      background: #fff; border-bottom: 1px solid var(--border-color);
+      align-items: center; padding: 0 16px; gap: 12px; z-index: 200;
+    }
+    .mobile-hamburger {
+      background: none; border: none; font-size: 20px;
+      cursor: pointer; padding: 4px; color: var(--text-primary);
+    }
+    .mobile-title { font-size: 16px; font-weight: 700; }
+
+    @media (max-width: 768px) {
+      .mobile-top-bar { display: flex; }
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); box-shadow: 4px 0 20px rgba(0,0,0,0.15); }
+      .main-content { margin-left: 0; padding: 72px 16px 24px; }
+    }
+
+    /* ===================================================
+       할일 페이지 전용 스타일
+       =================================================== */
+
+    /* 뷰 전환 탭 */
+    .view-tabs {
+      display: flex; gap: 8px; margin-bottom: 20px;
+    }
+    .view-tab {
+      padding: 8px 18px; border-radius: 20px;
+      border: 1.5px solid var(--border-color);
+      background: #fff; cursor: pointer;
+      font-size: 13px; font-weight: 500;
+      color: var(--text-secondary);
+      font-family: var(--font-main);
+      transition: all 0.15s;
+    }
+    .view-tab.active {
+      background: var(--primary); color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* 할일 추가 바 */
+    .task-add-bar {
+      display: flex; gap: 10px; margin-bottom: 24px;
+      background: #fff; border: 1px solid var(--border-color);
+      border-radius: 12px; padding: 14px 16px;
+      align-items: center;
+    }
+    .task-add-bar input {
+      flex: 1; border: none; outline: none;
+      font-size: 14px; font-family: var(--font-main);
+      color: var(--text-primary);
+    }
+    .task-add-bar input::placeholder { color: var(--text-tertiary); }
+    .task-date-input {
+      border: 1.5px solid var(--border-color) !important;
+      border-radius: 8px !important;
+      padding: 6px 10px !important;
+      font-size: 13px !important;
+      color: var(--text-secondary) !important;
+      cursor: pointer;
+      width: auto !important;
+    }
+    .task-add-btn {
+      background: var(--primary); color: #fff;
+      border: none; border-radius: 8px;
+      padding: 8px 16px; font-size: 13px; font-weight: 600;
+      cursor: pointer; font-family: var(--font-main);
+      white-space: nowrap; transition: opacity 0.15s;
+    }
+    .task-add-btn:hover { opacity: 0.85; }
+
+    /* ===================================================
+       칸반 뷰
+       =================================================== */
+    .kanban-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .kanban-col {
+      background: var(--bg-main);
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 300px;
+      border: 2px solid transparent;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .kanban-col.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .kanban-col-header {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .kanban-col-title {
+      font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .kanban-col-count {
+      font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 10px;
+      background: rgba(0,0,0,0.07);
+    }
+
+    /* 상태별 컬럼 색상 */
+    .kanban-col[data-status="todo"] .kanban-col-title { color: var(--color-todo); }
+    .kanban-col[data-status="doing"] .kanban-col-title { color: var(--color-doing); }
+    .kanban-col[data-status="done"] .kanban-col-title { color: var(--color-done); }
+
+    /* 할일 카드 */
+    .task-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      border: 1.5px solid var(--border-color);
+      cursor: grab;
+      transition: box-shadow 0.15s, opacity 0.15s, transform 0.15s;
+      position: relative;
+    }
+    .task-card:hover { box-shadow: 0 3px 12px rgba(0,0,0,0.1); }
+    .task-card.dragging { opacity: 0.4; transform: rotate(2deg); cursor: grabbing; }
+    .task-card.drag-placeholder {
+      border: 2px dashed var(--primary);
+      background: var(--primary-light);
+      opacity: 0.5;
+    }
+
+    .task-card-title {
+      font-size: 14px; font-weight: 500;
+      margin-bottom: 8px; line-height: 1.4;
+    }
+    .task-card[data-status="done"] .task-card-title {
+      text-decoration: line-through;
+      color: var(--text-tertiary);
+    }
+
+    .task-card-meta {
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 8px;
+    }
+
+    .task-card-date {
+      font-size: 11px; color: var(--text-tertiary);
+      display: flex; align-items: center; gap: 3px;
+    }
+    .task-card-date.overdue { color: #e53e3e; font-weight: 600; }
+
+    .task-card-actions { display: flex; gap: 4px; }
+
+    .task-status-btn {
+      font-size: 10px; padding: 3px 8px;
+      border-radius: 12px; border: none; cursor: pointer;
+      font-family: var(--font-main); font-weight: 600;
+      transition: opacity 0.15s;
+    }
+    .task-status-btn:hover { opacity: 0.75; }
+    .task-status-btn.prev { background: #f3f4f6; color: #6b7280; }
+    .task-status-btn.next-todo { background: var(--color-todo-bg); color: var(--color-todo); }
+    .task-status-btn.next-doing { background: var(--color-doing-bg); color: var(--color-doing); }
+    .task-status-btn.next-done { background: var(--color-done-bg); color: var(--color-done); }
+
+    .task-delete-btn {
+      background: none; border: none; cursor: pointer;
+      font-size: 14px; padding: 2px 4px; color: var(--text-tertiary);
+      transition: color 0.15s; line-height: 1;
+    }
+    .task-delete-btn:hover { color: #e53e3e; }
+
+    .kanban-empty {
+      text-align: center; padding: 30px 10px;
+      color: var(--text-tertiary); font-size: 13px;
+    }
+
+    /* ===================================================
+       달력 뷰
+       =================================================== */
+    .calendar-wrapper {
+      background: #fff; border-radius: 12px;
+      border: 1px solid var(--border-color);
+      overflow: hidden; margin-bottom: 20px;
+    }
+
+    .calendar-header {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .calendar-title { font-size: 16px; font-weight: 700; }
+    .calendar-nav-btn {
+      background: none; border: 1.5px solid var(--border-color);
+      border-radius: 8px; padding: 6px 12px; cursor: pointer;
+      font-size: 14px; color: var(--text-secondary);
+      font-family: var(--font-main); transition: background 0.15s;
+    }
+    .calendar-nav-btn:hover { background: var(--bg-main); }
+
+    .calendar-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+    }
+
+    .calendar-dow {
+      text-align: center; padding: 10px 4px;
+      font-size: 12px; font-weight: 600;
+      color: var(--text-tertiary);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .calendar-dow:first-child { color: #e53e3e; }
+    .calendar-dow:last-child { color: var(--primary); }
+
+    .calendar-day {
+      min-height: 72px; padding: 8px 6px;
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer; transition: background 0.1s;
+      position: relative;
+    }
+    .calendar-day:nth-child(7n) { border-right: none; }
+    .calendar-day:hover { background: var(--bg-main); }
+    .calendar-day.other-month { background: #fafafa; }
+    .calendar-day.other-month .cal-day-num { color: var(--text-tertiary); }
+    .calendar-day.today { background: var(--primary-light); }
+    .calendar-day.today .cal-day-num {
+      background: var(--primary); color: #fff;
+      border-radius: 50%; width: 24px; height: 24px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .calendar-day.selected { background: #fffbeb; border: 2px solid var(--color-doing); }
+
+    .cal-day-num {
+      font-size: 13px; font-weight: 600;
+      margin-bottom: 4px; width: 24px; height: 24px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    /* 일요일/토요일 날짜 색상 */
+    .calendar-day.sunday .cal-day-num { color: #e53e3e; }
+    .calendar-day.saturday .cal-day-num { color: var(--primary); }
+
+    .cal-dots {
+      display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 0;
+    }
+    .cal-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+    }
+    .cal-dot.todo { background: var(--color-todo); }
+    .cal-dot.doing { background: var(--color-doing); }
+    .cal-dot.done { background: var(--color-done); }
+
+    /* 선택된 날짜의 할일 목록 */
+    .selected-day-tasks {
+      background: #fff; border-radius: 12px;
+      border: 1px solid var(--border-color); padding: 20px;
+    }
+    .selected-day-tasks h3 {
+      font-size: 15px; font-weight: 700; margin-bottom: 16px;
+    }
+    .cal-task-item {
+      display: flex; align-items: center;
+      gap: 10px; padding: 10px 12px;
+      border-radius: 8px; margin-bottom: 8px;
+      border: 1px solid var(--border-color);
+    }
+    .cal-task-status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%; flex-shrink: 0;
+    }
+    .cal-task-status-dot.todo { background: var(--color-todo); }
+    .cal-task-status-dot.doing { background: var(--color-doing); }
+    .cal-task-status-dot.done { background: var(--color-done); }
+
+    .cal-task-title {
+      flex: 1; font-size: 14px;
+    }
+    .cal-task-title.done-text {
+      text-decoration: line-through; color: var(--text-tertiary);
+    }
+    .cal-task-badge {
+      font-size: 10px; font-weight: 600;
+      padding: 2px 8px; border-radius: 10px;
+    }
+    .cal-task-badge.todo { background: var(--color-todo-bg); color: var(--color-todo); }
+    .cal-task-badge.doing { background: var(--color-doing-bg); color: var(--color-doing); }
+    .cal-task-badge.done { background: var(--color-done-bg); color: var(--color-done); }
+
+    .cal-empty {
+      text-align: center; padding: 30px;
+      color: var(--text-tertiary); font-size: 13px;
+    }
+
+    /* 홈 페이지 요약 */
+    .home-summary {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      margin-bottom: 20px;
+    }
+    .summary-card {
+      background: #fff; border-radius: 12px;
+      border: 1px solid var(--border-color);
+      padding: 16px; text-align: center;
+    }
+    .summary-num {
+      font-size: 28px; font-weight: 700; margin-bottom: 4px;
+    }
+    .summary-label { font-size: 12px; color: var(--text-secondary); }
+    .summary-card.todo .summary-num { color: var(--color-todo); }
+    .summary-card.doing .summary-num { color: var(--color-doing); }
+    .summary-card.done .summary-num { color: var(--color-done); }
+
+  </style>
+</head>
+<body>
+
+  <!-- 모바일 상단 바 -->
+  <div class="mobile-top-bar" id="mobileTopBar">
+    <button class="mobile-hamburger" onclick="toggleSidebar()">☰</button>
+    <div class="mobile-title" id="mobilePageTitle">나의 할일 앱</div>
+  </div>
+
+  <div class="app-container">
+
+    <!-- 사이드바 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">📋 할일 관리</div>
+        <div class="profile-area">
+          <div class="profile-photo" id="profilePhoto" onclick="showPage('settingsPage', null, '⚙️ 설정')">👤</div>
+          <div class="profile-info">
+            <div class="profile-name" id="profileName">이름을 설정하세요</div>
+            <div class="profile-quote" id="profileQuote">뭐든지 할 수 있어!</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" onclick="showPage('homePage', this, '🏠 홈')">🏠 홈</button>
+        <button class="nav-item" onclick="showPage('taskPage', this, '📝 할일 목록')">📝 할일 목록</button>
+        <button class="nav-item" onclick="showPage('settingsPage', this, '⚙️ 설정')">⚙️ 설정</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="sf-btn" onclick="location.reload()">🔄 새로고침</button>
+      </div>
+    </aside>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="main-content">
+
+      <!-- 홈 페이지 -->
+      <div id="homePage" class="page active">
+        <div class="page-header">
+          <h2>🏠 홈</h2>
+          <p id="homeGreeting">오늘도 화이팅!</p>
+        </div>
+
+        <!-- 오늘 요약 -->
+        <div class="home-summary">
+          <div class="summary-card todo">
+            <div class="summary-num" id="summaryTodo">0</div>
+            <div class="summary-label">⬜ 시작 전</div>
+          </div>
+          <div class="summary-card doing">
+            <div class="summary-num" id="summaryDoing">0</div>
+            <div class="summary-label">🔄 진행 중</div>
+          </div>
+          <div class="summary-card done">
+            <div class="summary-num" id="summaryDone">0</div>
+            <div class="summary-label">✅ 완료</div>
+          </div>
+        </div>
+
+        <!-- 오늘의 할일 미리보기 -->
+        <div class="card">
+          <h3>📅 오늘의 할일</h3>
+          <div id="homeTodayTasks">
+            <p style="color:var(--text-tertiary); text-align:center; padding: 20px 0;">
+              오늘 등록된 할일이 없어요.<br>
+              <span style="font-size:12px;">할일 목록 메뉴에서 추가해보세요!</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 할일 목록 페이지 -->
+      <div id="taskPage" class="page">
+        <div class="page-header">
+          <h2>📝 할일 목록</h2>
+          <p>날짜별로 할일을 관리하세요</p>
+        </div>
+
+        <!-- 뷰 전환 -->
+        <div class="view-tabs">
+          <button class="view-tab active" id="tabKanban" onclick="switchView('kanban')">🗂 칸반 보기</button>
+          <button class="view-tab" id="tabCalendar" onclick="switchView('calendar')">📅 달력 보기</button>
+        </div>
+
+        <!-- 할일 추가 바 -->
+        <div class="task-add-bar">
+          <input type="text" id="taskInput" placeholder="새 할일을 입력하세요..." onkeydown="if(event.key==='Enter') addTask()">
+          <input type="date" id="taskDateInput" class="task-date-input input-field">
+          <button class="task-add-btn" onclick="addTask()">+ 추가</button>
+        </div>
+
+        <!-- 칸반 뷰 -->
+        <div id="kanbanView">
+          <div class="kanban-board">
+            <div class="kanban-col" id="col-todo" data-status="todo"
+              ondragover="onDragOver(event, 'todo')" ondrop="onDrop(event, 'todo')" ondragleave="onDragLeave(event)">
+              <div class="kanban-col-header">
+                <div class="kanban-col-title">⬜ 시작 전 <span class="kanban-col-count" id="count-todo">0</span></div>
+              </div>
+              <div id="tasks-todo"></div>
+            </div>
+            <div class="kanban-col" id="col-doing" data-status="doing"
+              ondragover="onDragOver(event, 'doing')" ondrop="onDrop(event, 'doing')" ondragleave="onDragLeave(event)">
+              <div class="kanban-col-header">
+                <div class="kanban-col-title">🔄 진행 중 <span class="kanban-col-count" id="count-doing">0</span></div>
+              </div>
+              <div id="tasks-doing"></div>
+            </div>
+            <div class="kanban-col" id="col-done" data-status="done"
+              ondragover="onDragOver(event, 'done')" ondrop="onDrop(event, 'done')" ondragleave="onDragLeave(event)">
+              <div class="kanban-col-header">
+                <div class="kanban-col-title">✅ 완료 <span class="kanban-col-count" id="count-done">0</span></div>
+              </div>
+              <div id="tasks-done"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 달력 뷰 -->
+        <div id="calendarView" style="display:none;">
+          <div class="calendar-wrapper">
+            <div class="calendar-header">
+              <button class="calendar-nav-btn" onclick="changeMonth(-1)">‹ 이전</button>
+              <div class="calendar-title" id="calendarTitle"></div>
+              <button class="calendar-nav-btn" onclick="changeMonth(1)">다음 ›</button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </div>
+          <div class="selected-day-tasks">
+            <h3 id="selectedDayTitle">날짜를 선택하면 할일이 표시돼요</h3>
+            <div id="selectedDayList"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 설정 페이지 -->
+      <div id="settingsPage" class="page">
+        <div class="page-header">
+          <h2>⚙️ 설정</h2>
+          <p>앱 설정을 관리하세요</p>
+        </div>
+
+        <div class="settings-tabs">
+          <button class="settings-tab active" onclick="showSettingsSection('profile', this)">👤 프로필</button>
+          <button class="settings-tab" onclick="showSettingsSection('design', this)">🎨 디자인</button>
+          <button class="settings-tab" onclick="showSettingsSection('data', this)">📦 데이터</button>
+        </div>
+
+        <!-- 프로필 섹션 -->
+        <div id="settingsSectionProfile" class="settings-section active">
+          <div class="card">
+            <h3>👤 프로필 설정</h3>
+            <div class="form-row" style="text-align: center; margin-bottom: 20px;">
+              <div id="profilePhotoPreview" onclick="document.getElementById('profilePhotoInput').click()"
+                style="width: 80px; height: 80px; border-radius: 50%; background: var(--primary-light); border: 2px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: 40px; cursor: pointer; margin: 0 auto 8px; overflow: hidden;">
+                👤
+              </div>
+              <input type="file" id="profilePhotoInput" accept="image/*" style="display: none;" onchange="handleProfilePhoto(event)">
+              <p style="font-size: 12px; color: var(--text-tertiary);">클릭하여 프로필 사진 변경</p>
+            </div>
+            <div class="form-row">
+              <label class="form-label">이름</label>
+              <input class="input-field" id="profileNameInput" type="text" placeholder="이름을 입력하세요">
+            </div>
+            <div class="form-row">
+              <label class="form-label">한마디</label>
+              <input class="input-field" id="profileQuoteInput" type="text" placeholder="뭐든지 할 수 있어!">
+            </div>
+            <button class="btn-primary" onclick="saveProfile()">저장</button>
+          </div>
+        </div>
+
+        <!-- 디자인 섹션 -->
+        <div id="settingsSectionDesign" class="settings-section">
+          <div class="card">
+            <h3>🎨 디자인 설정</h3>
+            <div class="form-row">
+              <label class="form-label">메인 포인트 색상</label>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <input type="color" id="colorPrimary" value="#4f8ef7"
+                  oninput="document.documentElement.style.setProperty('--primary', this.value); document.documentElement.style.setProperty('--primary-light', this.value + '22');"
+                  style="width: 40px; height: 32px; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; padding: 2px;">
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">사이드바 배경 색상</label>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <input type="color" id="colorSidebar" value="#ffffff"
+                  oninput="document.documentElement.style.setProperty('--bg-sidebar', this.value);"
+                  style="width: 40px; height: 32px; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; padding: 2px;">
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">기본 폰트</label>
+              <select class="input-field" id="fontFamily"
+                onchange="document.documentElement.style.setProperty('--font-main', this.value);"
+                style="width: auto;">
+                <option value="'Noto Sans KR', sans-serif">Noto Sans KR (기본)</option>
+                <option value="'Malgun Gothic', sans-serif">맑은 고딕</option>
+                <option value="-apple-system, BlinkMacSystemFont, sans-serif">시스템 기본</option>
+              </select>
+            </div>
+            <button class="btn-primary" onclick="saveDesign()">저장</button>
+            <button class="btn-secondary" style="margin-left: 8px;" onclick="resetDesign()">기본값으로</button>
+          </div>
+        </div>
+
+        <!-- 데이터 섹션 -->
+        <div id="settingsSectionData" class="settings-section">
+          <div class="card">
+            <h3>📦 데이터 관리</h3>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">
+              앱에 저장된 모든 데이터를 초기화합니다. 이 작업은 되돌릴 수 없어요.
+            </p>
+            <button class="btn-danger" onclick="clearAllData()">🗑 모든 데이터 초기화</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- 확인 모달 -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal-box">
+      <h3 id="modalTitle">확인</h3>
+      <p id="modalMessage" style="color: var(--text-secondary);"></p>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal()">취소</button>
+        <button class="btn-primary" id="modalConfirmBtn">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 -->
+  <div id="toast"></div>
+
+  <script>
+    // =====================================================
+    // 유틸리티
+    // =====================================================
+
+    function showToast(msg, duration = 2000) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), duration);
+    }
+
+    function showPage(pageId, navBtn, title) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      if (navBtn) navBtn.classList.add('active');
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('mobilePageTitle').textContent = title || '할일 관리';
+      if (pageId === 'homePage') renderHome();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    function openModal(title, message, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      document.getElementById('modal').classList.add('open');
+      document.getElementById('modalConfirmBtn').onclick = () => { onConfirm(); closeModal(); };
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+    }
+
+    function showSettingsSection(key, btn) {
+      document.querySelectorAll('.settings-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.settings-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('settingsSection' + key.charAt(0).toUpperCase() + key.slice(1)).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function todayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+
+    // =====================================================
+    // 프로필
+    // =====================================================
+
+    var profileData = { name: '', quote: '', photo: '' };
+
+    function saveProfile() {
+      profileData.name  = document.getElementById('profileNameInput').value.trim();
+      profileData.quote = document.getElementById('profileQuoteInput').value.trim();
+      localStorage.setItem('profileData', JSON.stringify(profileData));
+      applyProfile();
+      showToast('✅ 프로필이 저장됐어요');
+    }
+
+    function handleProfilePhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        profileData.photo = e.target.result;
+        localStorage.setItem('profileData', JSON.stringify(profileData));
+        applyProfile();
+        showToast('✅ 사진이 저장됐어요');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyProfile() {
+      const name  = profileData.name  || '이름을 설정하세요';
+      const quote = profileData.quote || '뭐든지 할 수 있어!';
+      const photo = profileData.photo;
+      document.getElementById('profileName').textContent  = name;
+      document.getElementById('profileQuote').textContent = quote;
+      const photoEls = [document.getElementById('profilePhoto'), document.getElementById('profilePhotoPreview')];
+      photoEls.forEach(el => {
+        if (!el) return;
+        el.innerHTML = photo ? '<img src="' + photo + '" alt="프로필">' : '👤';
+      });
+      document.getElementById('profileNameInput').value  = profileData.name;
+      document.getElementById('profileQuoteInput').value = profileData.quote;
+    }
+
+    function loadProfile() {
+      const saved = localStorage.getItem('profileData');
+      if (saved) profileData = JSON.parse(saved);
+      applyProfile();
+    }
+
+    // =====================================================
+    // 디자인
+    // =====================================================
+
+    function saveDesign() {
+      const vals = {
+        primary: document.getElementById('colorPrimary').value,
+        sidebar: document.getElementById('colorSidebar').value,
+        font:    document.getElementById('fontFamily').value,
+      };
+      localStorage.setItem('designData', JSON.stringify(vals));
+      showToast('✅ 디자인이 저장됐어요');
+    }
+
+    function applyDesign() {
+      const saved = localStorage.getItem('designData');
+      if (!saved) return;
+      const vals = JSON.parse(saved);
+      document.documentElement.style.setProperty('--primary', vals.primary);
+      document.documentElement.style.setProperty('--primary-light', vals.primary + '22');
+      document.documentElement.style.setProperty('--bg-sidebar', vals.sidebar);
+      document.documentElement.style.setProperty('--font-main', vals.font);
+      document.getElementById('colorPrimary').value = vals.primary;
+      document.getElementById('colorSidebar').value = vals.sidebar;
+      document.getElementById('fontFamily').value   = vals.font;
+    }
+
+    function resetDesign() {
+      localStorage.removeItem('designData');
+      document.documentElement.style.removeProperty('--primary');
+      document.documentElement.style.removeProperty('--primary-light');
+      document.documentElement.style.removeProperty('--bg-sidebar');
+      document.documentElement.style.removeProperty('--font-main');
+      document.getElementById('colorPrimary').value = '#4f8ef7';
+      document.getElementById('colorSidebar').value = '#ffffff';
+      document.getElementById('fontFamily').value   = "'Noto Sans KR', sans-serif";
+      showToast('↩️ 기본값으로 돌아왔어요');
+    }
+
+    // =====================================================
+    // 데이터 초기화
+    // =====================================================
+
+    function clearAllData() {
+      openModal('데이터 초기화', '모든 데이터가 삭제됩니다. 정말 초기화할까요?', function() {
+        localStorage.clear();
+        showToast('🗑 데이터가 초기화됐어요');
+        setTimeout(() => location.reload(), 800);
+      });
+    }
+
+    // =====================================================
+    // 할일 데이터
+    // =====================================================
+
+    var tasks = []; // { id, title, status, date, createdAt }
+
+    function saveTasks() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function loadTasks() {
+      const saved = localStorage.getItem('tasks');
+      tasks = saved ? JSON.parse(saved) : [];
+    }
+
+    function genId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    // =====================================================
+    // 할일 추가
+    // =====================================================
+
+    function addTask() {
+      const input = document.getElementById('taskInput');
+      const dateInput = document.getElementById('taskDateInput');
+      const title = input.value.trim();
+      if (!title) { showToast('⚠️ 할일 내용을 입력해주세요'); input.focus(); return; }
+
+      const date = dateInput.value || todayStr();
+
+      const task = {
+        id: genId(),
+        title: title,
+        status: 'todo',
+        date: date,
+        createdAt: Date.now()
+      };
+
+      tasks.push(task);
+      saveTasks();
+      renderTaskList();
+
+      input.value = '';
+      input.focus();
+      showToast('✅ 할일이 추가됐어요!');
+    }
+
+    // =====================================================
+    // 할일 상태 변경
+    // =====================================================
+
+    var STATUS_ORDER = ['todo', 'doing', 'done'];
+    var STATUS_LABEL = { todo: '시작 전', doing: '진행 중', done: '완료' };
+    var STATUS_NEXT_LABEL = { todo: '진행 중으로 →', doing: '완료로 →', done: null };
+    var STATUS_PREV_LABEL = { todo: null, doing: '← 시작 전으로', done: '← 진행 중으로' };
+
+    function setTaskStatus(id, newStatus) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      task.status = newStatus;
+      saveTasks();
+      renderTaskList();
+      if (currentView === 'calendar') renderCalendarDayTasks(selectedCalDate);
+      renderHome();
+    }
+
+    function deleteTask(id) {
+      openModal('할일 삭제', '이 할일을 삭제할까요?', function() {
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasks();
+        renderTaskList();
+        if (currentView === 'calendar') renderCalendarDayTasks(selectedCalDate);
+        renderHome();
+        showToast('🗑 삭제됐어요');
+      });
+    }
+
+    // =====================================================
+    // 칸반 카드 HTML 생성
+    // =====================================================
+
+    function makeTaskCard(task) {
+      const today = todayStr();
+      const isOverdue = task.date && task.date < today && task.status !== 'done';
+      const dateLabel = task.date
+        ? (task.date === today ? '오늘' : task.date.slice(5).replace('-', '/'))
+        : '';
+
+      const prevStatus = STATUS_ORDER[STATUS_ORDER.indexOf(task.status) - 1];
+      const nextStatus = STATUS_ORDER[STATUS_ORDER.indexOf(task.status) + 1];
+
+      const prevBtn = prevStatus
+        ? `<button class="task-status-btn prev" onclick="setTaskStatus('${task.id}','${prevStatus}')">← ${STATUS_LABEL[prevStatus]}</button>`
+        : '';
+      const nextBtn = nextStatus
+        ? `<button class="task-status-btn next-${nextStatus}" onclick="setTaskStatus('${task.id}','${nextStatus}')">${STATUS_LABEL[nextStatus]} →</button>`
+        : '';
+
+      return `
+        <div class="task-card" id="card-${task.id}" data-id="${task.id}" data-status="${task.status}"
+          draggable="true"
+          ondragstart="onDragStart(event, '${task.id}')"
+          ondragend="onDragEnd(event)">
+          <div class="task-card-title">${escHtml(task.title)}</div>
+          <div class="task-card-meta">
+            <div class="task-card-date ${isOverdue ? 'overdue' : ''}">
+              ${dateLabel ? '📅 ' + dateLabel + (isOverdue ? ' ⚠️' : '') : ''}
+            </div>
+            <div class="task-card-actions">
+              ${prevBtn}
+              ${nextBtn}
+              <button class="task-delete-btn" onclick="deleteTask('${task.id}')">✕</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // =====================================================
+    // 칸반 렌더
+    // =====================================================
+
+    function renderTaskList() {
+      const groups = { todo: [], doing: [], done: [] };
+      tasks.forEach(t => { if (groups[t.status]) groups[t.status].push(t); });
+
+      ['todo','doing','done'].forEach(status => {
+        const col = document.getElementById('tasks-' + status);
+        const cnt = document.getElementById('count-' + status);
+        if (!col) return;
+        const list = groups[status].sort((a,b) => b.createdAt - a.createdAt);
+        cnt.textContent = list.length;
+        if (list.length === 0) {
+          col.innerHTML = '<div class="kanban-empty">할일이 없어요</div>';
+        } else {
+          col.innerHTML = list.map(makeTaskCard).join('');
+        }
+      });
+    }
+
+    // =====================================================
+    // 드래그 앤 드롭
+    // =====================================================
+
+    var dragId = null;
+
+    function onDragStart(event, id) {
+      dragId = id;
+      const card = document.getElementById('card-' + id);
+      if (card) {
+        setTimeout(() => card.classList.add('dragging'), 0);
+      }
+      event.dataTransfer.effectAllowed = 'move';
+    }
+
+    function onDragEnd(event) {
+      if (dragId) {
+        const card = document.getElementById('card-' + dragId);
+        if (card) card.classList.remove('dragging');
+      }
+      document.querySelectorAll('.kanban-col').forEach(col => col.classList.remove('drag-over'));
+    }
+
+    function onDragOver(event, status) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      document.querySelectorAll('.kanban-col').forEach(col => col.classList.remove('drag-over'));
+      document.getElementById('col-' + status).classList.add('drag-over');
+    }
+
+    function onDragLeave(event) {
+      // 자식 요소로 이동 시 leave 방지
+      if (!event.currentTarget.contains(event.relatedTarget)) {
+        event.currentTarget.classList.remove('drag-over');
+      }
+    }
+
+    function onDrop(event, newStatus) {
+      event.preventDefault();
+      document.querySelectorAll('.kanban-col').forEach(col => col.classList.remove('drag-over'));
+      if (!dragId) return;
+      const task = tasks.find(t => t.id === dragId);
+      if (task && task.status !== newStatus) {
+        task.status = newStatus;
+        saveTasks();
+        renderTaskList();
+        renderHome();
+        showToast('✅ 상태가 변경됐어요!');
+      }
+      dragId = null;
+    }
+
+    // =====================================================
+    // 뷰 전환
+    // =====================================================
+
+    var currentView = 'kanban';
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById('kanbanView').style.display   = view === 'kanban'   ? 'block' : 'none';
+      document.getElementById('calendarView').style.display = view === 'calendar' ? 'block' : 'none';
+      document.getElementById('tabKanban').classList.toggle('active',   view === 'kanban');
+      document.getElementById('tabCalendar').classList.toggle('active', view === 'calendar');
+      if (view === 'calendar') renderCalendar();
+    }
+
+    // =====================================================
+    // 달력
+    // =====================================================
+
+    var calYear  = new Date().getFullYear();
+    var calMonth = new Date().getMonth(); // 0-based
+    var selectedCalDate = todayStr();
+
+    function changeMonth(dir) {
+      calMonth += dir;
+      if (calMonth < 0)  { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0;  calYear++; }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const MONTHS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+      document.getElementById('calendarTitle').textContent = calYear + '년 ' + MONTHS[calMonth];
+
+      const grid = document.getElementById('calendarGrid');
+      const DOWS = ['일','월','화','수','목','금','토'];
+      let html = DOWS.map(d => `<div class="calendar-dow">${d}</div>`).join('');
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+      const prevLast = new Date(calYear, calMonth, 0).getDate();
+
+      const today = todayStr();
+
+      // 날짜별 할일 맵
+      const taskMap = {};
+      tasks.forEach(t => {
+        if (!t.date) return;
+        if (!taskMap[t.date]) taskMap[t.date] = [];
+        taskMap[t.date].push(t);
+      });
+
+      // 이전달 채우기
+      for (let i = firstDay - 1; i >= 0; i--) {
+        const day = prevLast - i;
+        const dateStr = fmtDate(calYear, calMonth - 1, day);
+        html += makeDayCell(day, dateStr, true, today, taskMap, (calYear*100+calMonth-1)*100+day);
+      }
+
+      // 이번달
+      for (let d = 1; d <= lastDate; d++) {
+        const dateStr = fmtDate(calYear, calMonth, d);
+        html += makeDayCell(d, dateStr, false, today, taskMap, (calYear*100+calMonth)*100+d);
+      }
+
+      // 다음달 채우기
+      const total = firstDay + lastDate;
+      const nextDays = (7 - (total % 7)) % 7;
+      for (let d = 1; d <= nextDays; d++) {
+        const dateStr = fmtDate(calYear, calMonth + 1, d);
+        html += makeDayCell(d, dateStr, true, today, taskMap, (calYear*100+calMonth+1)*100+d);
+      }
+
+      grid.innerHTML = html;
+      renderCalendarDayTasks(selectedCalDate);
+    }
+
+    function fmtDate(year, month, day) {
+      const d = new Date(year, month, day);
+      return d.getFullYear() + '-'
+        + String(d.getMonth()+1).padStart(2,'0') + '-'
+        + String(d.getDate()).padStart(2,'0');
+    }
+
+    function makeDayCell(day, dateStr, otherMonth, today, taskMap, key) {
+      const isToday    = dateStr === today;
+      const isSelected = dateStr === selectedCalDate;
+      const dow = new Date(dateStr).getDay();
+      const isSun = dow === 0;
+      const isSat = dow === 6;
+
+      let cls = 'calendar-day';
+      if (otherMonth) cls += ' other-month';
+      if (isToday)    cls += ' today';
+      if (isSelected) cls += ' selected';
+      if (isSun)      cls += ' sunday';
+      if (isSat)      cls += ' saturday';
+
+      const dayTasks = taskMap[dateStr] || [];
+      const dots = dayTasks.map(t => `<div class="cal-dot ${t.status}"></div>`).join('');
+
+      return `<div class="${cls}" onclick="selectCalDate('${dateStr}')">
+        <div class="cal-day-num">${day}</div>
+        <div class="cal-dots">${dots}</div>
+      </div>`;
+    }
+
+    function selectCalDate(dateStr) {
+      selectedCalDate = dateStr;
+      renderCalendar();
+      renderCalendarDayTasks(dateStr);
+    }
+
+    function renderCalendarDayTasks(dateStr) {
+      if (!dateStr) return;
+      const dayTasks = tasks.filter(t => t.date === dateStr);
+      const title = document.getElementById('selectedDayTitle');
+      const list  = document.getElementById('selectedDayList');
+
+      const d = new Date(dateStr);
+      const label = (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '년 ')
+        + (d.getMonth()+1) + '월 ' + d.getDate() + '일';
+      title.textContent = '📅 ' + label + '의 할일 (' + dayTasks.length + '개)';
+
+      if (dayTasks.length === 0) {
+        list.innerHTML = '<div class="cal-empty">이 날은 할일이 없어요</div>';
+        return;
+      }
+
+      list.innerHTML = dayTasks.map(t => `
+        <div class="cal-task-item">
+          <div class="cal-task-status-dot ${t.status}"></div>
+          <div class="cal-task-title ${t.status === 'done' ? 'done-text' : ''}">${escHtml(t.title)}</div>
+          <span class="cal-task-badge ${t.status}">${STATUS_LABEL[t.status]}</span>
+        </div>
+      `).join('');
+    }
+
+    // =====================================================
+    // 홈 렌더
+    // =====================================================
+
+    function renderHome() {
+      const today = todayStr();
+      const todayTasks = tasks.filter(t => t.date === today);
+      const allTodo  = tasks.filter(t => t.status === 'todo').length;
+      const allDoing = tasks.filter(t => t.status === 'doing').length;
+      const allDone  = tasks.filter(t => t.status === 'done').length;
+
+      document.getElementById('summaryTodo').textContent  = allTodo;
+      document.getElementById('summaryDoing').textContent = allDoing;
+      document.getElementById('summaryDone').textContent  = allDone;
+
+      // 날짜 인사
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? '좋은 아침이에요! ☀️' : hour < 18 ? '좋은 오후예요! 🌤' : '좋은 저녁이에요! 🌙';
+      document.getElementById('homeGreeting').textContent = greeting;
+
+      const container = document.getElementById('homeTodayTasks');
+      if (todayTasks.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-tertiary); text-align:center; padding: 20px 0;">오늘 등록된 할일이 없어요.<br><span style="font-size:12px;">할일 목록 메뉴에서 추가해보세요!</span></p>';
+        return;
+      }
+      container.innerHTML = todayTasks.map(t => `
+        <div class="cal-task-item">
+          <div class="cal-task-status-dot ${t.status}"></div>
+          <div class="cal-task-title ${t.status === 'done' ? 'done-text' : ''}">${escHtml(t.title)}</div>
+          <span class="cal-task-badge ${t.status}">${STATUS_LABEL[t.status]}</span>
+        </div>
+      `).join('');
+    }
+
+    // =====================================================
+    // 초기화
+    // =====================================================
+
+    window.addEventListener('load', function() {
+      // 오늘 날짜를 기본값으로 날짜 입력창에 설정
+      document.getElementById('taskDateInput').value = todayStr();
+
+      loadProfile();
+      applyDesign();
+      loadTasks();
+      renderTaskList();
+      renderHome();
+    });
+  </script>
+</body>
+</html>
